@@ -1,0 +1,13 @@
+specVersion: "v1"
+serviceId: "stm-app-cihe-service"
+location: "us-east4"
+schemas:
+  - source: "./schema"
+    datasource:
+      postgresql:
+        database: "stm-app-cihe-database"
+        cloudSql:
+          instanceId: "stm-app-cihe-instance"
+          # schemaValidation: "STRICT"     # STRICT mode makes Postgres schema match Data Connect exactly.
+          # schemaValidation: "COMPATIBLE" # COMPATIBLE mode makes Postgres schema compatible with Data Connect.
+connectorDirs: ["./example"]

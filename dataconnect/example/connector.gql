@@ -1,0 +1,434 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# STM App — Firebase Data Connect Connector
+# ══════════════════════════════════════════════════════════════════════════════
+
+# ── USERS ─────────────────────────────────────────────────────────────────────
+
+mutation CreateUser(
+  $uid: String!
+  $email: String!
+  $name: String!
+  $role: String!
+  $studentId: String
+  $program: String
+  $year: Int
+  $department: String
+  $photoUrl: String
+) @auth(level: USER) {
+  user_insert(data: {
+    uid: $uid
+    email: $email
+    name: $name
+    role: $role
+    studentId: $studentId
+    program: $program
+    year: $year
+    department: $department
+    photoUrl: $photoUrl
+  })
+}
+
+query GetUser($uid: String!) @auth(level: USER) {
+  users(where: { uid: { eq: $uid } }) {
+    id
+    uid
+    email
+    name
+    role
+    studentId
+    program
+    year
+    department
+    photoUrl
+    createdAt
+  }
+}
+
+query ListAllUsers @auth(level: USER) {
+  users(orderBy: [{ createdAt: DESC }]) {
+    id
+    uid
+    email
+    name
+    role
+    studentId
+    program
+    year
+    department
+    photoUrl
+    createdAt
+  }
+}
+
+mutation UpdateUserRole(
+  $id: UUID!
+  $role: String!
+) @auth(level: USER) {
+  user_update(key: { id: $id }, data: {
+    role: $role
+  })
+}
+
+mutation DeleteUser($id: UUID!) @auth(level: USER) {
+  user_delete(key: { id: $id })
+}
+
+mutation DeleteUserByUid($uid: String!) @auth(level: USER) {
+  user_deleteMany(where: { uid: { eq: $uid } })
+}
+
+mutation UpdateUserProfile(
+  $uid: String!
+  $name: String
+  $program: String
+  $year: Int
+  $department: String
+  $photoUrl: String
+) @auth(level: USER) {
+  user_updateMany(
+    where: { uid: { eq: $uid } }
+    data: {
+      name: $name
+      program: $program
+      year: $year
+      department: $department
+      photoUrl: $photoUrl
+    }
+  )
+}
+
+# ── UNITS ─────────────────────────────────────────────────────────────────────
+
+query ListAllUnits @auth(level: USER) {
+  units {
+    id
+    code
+    name
+    description
+    credits
+    semester
+    maxStudents
+    lecturerId
+  }
+}
+
+query ListUnitsByLecturer($lecturerId: UUID!) @auth(level: USER) {
+  units(where: { lecturerId: { eq: $lecturerId } }) {
+    id
+    code
+    name
+    enrollments {
+      student {
+        id
+        name
+        email
+      }
+    }
+  }
+}
+
+query GetUnitByCode($code: String!) @auth(level: USER) {
+  units(where: { code: { eq: $code } }) {
+    id
+    code
+    name
+    description
+    credits
+    semester
+    maxStudents
+    lecturerId
+  }
+}
+
+mutation CreateUnit(
+  $code: String!
+  $name: String!
+  $lecturerId: UUID!
+  $credits: Int!
+  $semester: String!
+  $maxStudents: Int!
+  $description: String
+) @auth(level: USER) {
+  unit_insert(data: {
+    code: $code
+    name: $name
+    lecturerId: $lecturerId
+    credits: $credits
+    semester: $semester
+    maxStudents: $maxStudents
+    description: $description
+  })
+}
+
+# ── ENROLLMENTS ───────────────────────────────────────────────────────────────
+
+query ListEnrolledUnits($studentId: UUID!) @auth(level: USER) {
+  enrollments(where: { studentId: { eq: $studentId } }) {
+    unit {
+      id
+      code
+      name
+      description
+      credits
+      semester
+      lecturerId
+    }
+    enrolledAt
+    status
+  }
+}
+
+mutation EnrollInUnit($studentId: UUID!, $unitId: UUID!) @auth(level: USER) {
+  enrollment_insert(data: {
+    studentId: $studentId
+    unitId: $unitId
+    status: "active"
+  })
+}
+
+mutation DropUnit($studentId: UUID!, $unitId: UUID!) @auth(level: USER) {
+  enrollment_deleteMany(where: {
+    studentId: { eq: $studentId }
+    unitId: { eq: $unitId }
+  })
+}
+
+query ListEnrolledStudents($unitId: UUID!) @auth(level: USER) {
+  enrollments(where: { unitId: { eq: $unitId } }) {
+    student {
+      id
+      uid
+      name
+      email
+      photoUrl
+    }
+    enrolledAt
+    status
+  }
+}
+
+# ── TASKS ─────────────────────────────────────────────────────────────────────
+
+query ListTasksByUser($assignedToId: UUID!) @auth(level: USER) {
+  tasks(where: { assignedToId: { eq: $assignedToId } }) {
+    id
+    title
+    description
+    status
+    priority
+    dueDate
+    estimatedHours
+    completedHours
+    createdAt
+    unit { code name }
+    createdBy { name }
+  }
+}
+
+query ListTasksByUnit($unitId: UUID!, $assignedToId: UUID!) @auth(level: USER) {
+  tasks(where: {
+    unitId: { eq: $unitId }
+    assignedToId: { eq: $assignedToId }
+  }) {
+    id
+    title
+    description
+    status
+    priority
+    dueDate
+    estimatedHours
+    completedHours
+  }
+}
+
+mutation CreateTask(
+  $title: String!
+  $description: String
+  $status: String!
+  $priority: String!
+  $dueDate: Timestamp!
+  $estimatedHours: Float
+  $assignedToId: UUID!
+  $createdById: UUID!
+  $unitId: UUID!
+) @auth(level: USER) {
+  task_insert(data: {
+    title: $title
+    description: $description
+    status: $status
+    priority: $priority
+    dueDate: $dueDate
+    estimatedHours: $estimatedHours
+    completedHours: 0
+    assignedToId: $assignedToId
+    createdById: $createdById
+    unitId: $unitId
+  })
+}
+
+mutation UpdateTaskStatus(
+  $id: UUID!
+  $status: String!
+  $completedHours: Float!
+) @auth(level: USER) {
+  task_update(key: { id: $id }, data: {
+    status: $status
+    completedHours: $completedHours
+  })
+}
+
+mutation DeleteTask($id: UUID!) @auth(level: USER) {
+  task_delete(key: { id: $id })
+}
+
+query ListTasksDueSoon @auth(level: USER) {
+  tasks(where: {
+    status: { ne: "Done" }
+  }) {
+    id
+    title
+    dueDate
+    assignedTo {
+      id
+      name
+    }
+  }
+}
+
+query ListOverdueTasks @auth(level: USER) {
+  tasks(where: {
+    status: { in: ["Pending", "In Progress"] }
+  }) {
+    id
+    title
+    dueDate
+    assignedTo {
+      id
+      name
+    }
+  }
+}
+
+# ── GROUPS ────────────────────────────────────────────────────────────────────
+
+query GetGroupsForUser($userId: UUID!) @auth(level: USER) {
+  groupMembers(where: { userId: { eq: $userId } }) {
+    group {
+      id
+      name
+      unit { code name }
+      createdAt
+    }
+    role
+    joinedAt
+  }
+}
+
+query GetGroupForUnit($unitId: UUID!) @auth(level: USER) {
+  groups(where: { unitId: { eq: $unitId } }) {
+    id
+    name
+    unit { code name }
+    createdAt
+  }
+}
+
+query ListGroupMembers($groupId: UUID!) @auth(level: USER) {
+  groupMembers(where: { groupId: { eq: $groupId } }) {
+    user { id uid name photoUrl }
+    role
+    joinedAt
+  }
+}
+
+mutation CreateGroup($name: String!, $unitId: UUID!) @auth(level: USER) {
+  group_insert(data: {
+    name: $name
+    unitId: $unitId
+  })
+}
+
+mutation AddGroupMember(
+  $groupId: UUID!
+  $userId: UUID!
+  $role: String!
+) @auth(level: USER) {
+  groupMember_insert(data: {
+    groupId: $groupId
+    userId: $userId
+    role: $role
+  })
+}
+
+mutation RemoveGroupMember(
+  $groupId: UUID!
+  $userId: UUID!
+) @auth(level: USER) {
+  groupMember_deleteMany(where: {
+    groupId: { eq: $groupId }
+    userId: { eq: $userId }
+  })
+}
+
+# ── MESSAGES ──────────────────────────────────────────────────────────────────
+
+query ListMessages($groupId: UUID!) @auth(level: USER) {
+  messages(
+    where: { groupId: { eq: $groupId } }
+    orderBy: [{ timestamp: ASC }]
+  ) {
+    id
+    text
+    timestamp
+    sender { uid name photoUrl }
+  }
+}
+
+mutation SendMessage(
+  $groupId: UUID!
+  $senderId: UUID!
+  $text: String!
+) @auth(level: USER) {
+  message_insert(data: {
+    groupId: $groupId
+    senderId: $senderId
+    text: $text
+  })
+}
+
+# ── NOTIFICATIONS ─────────────────────────────────────────────────────────────
+
+query ListNotifications($userId: UUID!) @auth(level: USER) {
+  notifications(
+    where: { userId: { eq: $userId } }
+    orderBy: [{ createdAt: DESC }]
+  ) {
+    id
+    title
+    body
+    type
+    read
+    createdAt
+    task { id title }
+    group { id name }
+  }
+}
+
+mutation MarkNotificationRead($id: UUID!) @auth(level: USER) {
+  notification_update(key: { id: $id }, data: { read: true })
+}
+
+mutation CreateNotification(
+  $userId: UUID!
+  $title: String!
+  $body: String!
+  $type: String!
+) @auth(level: USER) {
+  notification_insert(data: {
+    userId: $userId
+    title: $title
+    body: $body
+    type: $type
+    read: false
+  })
+}

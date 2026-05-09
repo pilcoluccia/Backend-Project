@@ -1,0 +1,75 @@
+type User @table {
+  uid: String! @unique
+  email: String! @unique
+  name: String!
+  role: String!
+  createdAt: Timestamp! @default(expr: "request.time")
+  photoUrl: String
+  studentId: String @unique
+  program: String
+  year: Int
+  department: String
+}
+
+type Unit @table {
+  code: String! @unique
+  name: String!
+  lecturer: User!
+  credits: Int!
+  semester: String!
+  maxStudents: Int!
+  createdAt: Timestamp! @default(expr: "request.time")
+  description: String
+}
+
+type Enrollment @table(key: ["student", "unit"]) {
+  student: User!
+  unit: Unit!
+  enrolledAt: Timestamp! @default(expr: "request.time")
+  status: String!
+}
+
+type Task @table {
+  title: String!
+  status: String!
+  priority: String!
+  dueDate: Timestamp!
+  assignedTo: User!
+  createdBy: User!
+  unit: Unit!
+  createdAt: Timestamp! @default(expr: "request.time")
+  description: String
+  estimatedHours: Float
+  completedHours: Float
+}
+
+type Group @table {
+  name: String!
+  unit: Unit!
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type GroupMember @table(key: ["group", "user"]) {
+  group: Group!
+  user: User!
+  role: String!
+  joinedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Message @table {
+  group: Group!
+  sender: User!
+  text: String!
+  timestamp: Timestamp! @default(expr: "request.time")
+}
+
+type Notification @table {
+  user: User!
+  title: String!
+  body: String!
+  type: String!
+  read: Boolean!
+  createdAt: Timestamp! @default(expr: "request.time")
+  task: Task
+  group: Group
+}

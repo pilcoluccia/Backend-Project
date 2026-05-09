@@ -1,0 +1,22 @@
+# Dependencias
+node_modules/
+package-lock.json
+
+# NOTA: serviceAccountKey.json SÍ se sube al repo
+# porque es un proyecto estudiantil en repositorio PRIVADO
+# y ya se autorizó en GitHub Push Protection
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
